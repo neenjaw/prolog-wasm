@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test:build": "pnpm --filter @exercism/prolog-test-runner build && pnpm --filter @exercism/prolog-playground exec vite build --config vite.test.config.ts",
     "test": "pnpm test:build && node --test test/fixtures.test.mjs",
-    "test:update": "pnpm test:build && node test/fixtures.test.mjs --update"
+    "test:update": "pnpm test:build && node test/fixtures.test.mjs --update",
+    "test:track": "pnpm test:build && node scripts/test-prolog-track.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",

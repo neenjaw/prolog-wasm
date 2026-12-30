@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { extname, join, relative, resolve, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { after, before, test } from "node:test";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { serveBuiltDirectory } from "./helpers/serve-built.mjs";
 
 const testDirectory = fileURLToPath(new URL(".", import.meta.url));
 const rootDirectory = resolve(testDirectory, "..");
@@ -39,43 +39,6 @@ const fixtures = fixtureDirectories.map(readFixture);
 const snapshotFixtures = fixtures.filter((fixture) => fixture.runMode !== "lifecycle");
 const lifecycleFixture = fixtures.find((fixture) => fixture.runMode === "lifecycle");
 
-function contentType(path) {
-  const types = {
-    ".css": "text/css",
-    ".html": "text/html",
-    ".js": "text/javascript",
-    ".json": "application/json",
-    ".wasm": "application/wasm",
-  };
-  return types[extname(path)] ?? "application/octet-stream";
-}
-
-async function startServer() {
-  const server = createServer((request, response) => {
-    const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
-    const requestedPath = pathname === "/" ? "/index.html" : pathname;
-    let file = resolve(outputDirectory, `.${requestedPath}`);
-    if (!file.startsWith(`${outputDirectory}${sep}`)) {
-      response.writeHead(400).end();
-      return;
-    }
-    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
-    if (!existsSync(file)) {
-      response.writeHead(404).end();
-      return;
-    }
-    response.writeHead(200, { "content-type": contentType(file) });
-    response.end(readFileSync(file));
-  });
-
-  await new Promise((resolveListen, rejectListen) => {
-    server.once("error", rejectListen);
-    server.listen(0, "127.0.0.1", resolveListen);
-  });
-  const address = server.address();
-  assert.ok(address && typeof address !== "string");
-  return { server, origin: `http://127.0.0.1:${address.port}` };
-}
 
 let server;
 let browser;
@@ -86,7 +49,7 @@ before(async () => {
     existsSync(join(outputDirectory, "test/browser/index.html")),
     "Run `pnpm test:build` before the browser tests.",
   );
-  ({ server, origin } = await startServer());
+  ({ server, origin } = await serveBuiltDirectory(outputDirectory));
   browser = await chromium.launch();
 });
 
