@@ -1,6 +1,6 @@
 {
   "result": {
-    "version": 1,
+    "version": 2,
     "status": "error",
     "message": "No PlUnit tests were discovered or executed.",
     "tests": []

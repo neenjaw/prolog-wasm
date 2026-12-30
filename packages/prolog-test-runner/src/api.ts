@@ -14,17 +14,18 @@ export async function runTests(
   try {
     const input = prepareRunInput(slug, files, userPaths);
     const result = await runInWorker(input, { signal });
-    if (result.status === "error" || result.tests.length === 0) {
-      return errorResult(
-        result.message || result.output.trim() || "No PlUnit tests were executed.",
-      );
-    }
-
     const tests = result.tests.map(toOutputTest);
+    const status = overallStatus(tests);
     return {
-      version: 3,
-      status: tests.some((test) => test.status !== "pass") ? "fail" : "pass",
-      message: "",
+      version: 2,
+      status,
+      message:
+        status === "error"
+          ? result.message ||
+            (tests.length === 0
+              ? result.output.trim() || "No PlUnit tests were executed."
+              : "All executed PlUnit tests errored.")
+          : null,
       tests,
     };
   } catch (error) {
@@ -43,7 +44,10 @@ function toOutputTest(test: {
   return {
     name: test.name,
     status: test.status,
-    message: test.message,
+    message:
+      test.status === "pass"
+        ? null
+        : test.message || "Test failed; see SWI-Prolog output for details.",
     output: output ? truncateOutput(output) : null,
     test_code: test.testCode,
   };
@@ -54,11 +58,18 @@ function truncateOutput(output: string): string {
   return `${output.slice(0, MAX_TEST_OUTPUT - OUTPUT_TRUNCATION.length)}${OUTPUT_TRUNCATION}`;
 }
 
+function overallStatus(tests: OutputTestInterface[]): OutputInterface["status"] {
+  if (tests.length === 0 || tests.every((test) => test.status === "error")) {
+    return "error";
+  }
+  return tests.some((test) => test.status !== "pass") ? "fail" : "pass";
+}
+
 function errorResult(message: string): OutputInterface {
   return {
-    version: 1,
+    version: 2,
     status: "error",
-    message,
+    message: message || "Unable to run PlUnit tests.",
     tests: [],
   };
 }

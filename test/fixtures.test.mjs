@@ -97,14 +97,14 @@ for (const fixture of snapshotFixtures) {
   });
 }
 
-test("invalid config returns a v1 error without starting a Worker", async () => {
+test("invalid config returns a v2 error without starting a Worker", async () => {
   const page = await openTestPage();
   try {
     const result = await page.evaluate(() =>
       window.runFixture({ slug: "missing-config", files: {}, userPaths: [] }),
     );
     assert.deepEqual(result.result, {
-      version: 1,
+      version: 2,
       status: "error",
       message: "Expected '.meta/config.json' in the exercise files.",
       tests: [],
@@ -125,7 +125,7 @@ test("a submitted test path is rejected before Worker creation", async () => {
         window.runFixture({ ...input, userPaths: [...input.userPaths, "partial_failure_tests.plt"] }),
       fixtureInput(fixture),
     );
-    assert.equal(result.result.version, 1);
+    assert.equal(result.result.version, 2);
     assert.equal(result.result.status, "error");
     assert.match(result.result.message, /must not include configured test files/);
     assert.deepEqual(result.workers, { started: 0, terminated: 0 });
@@ -134,7 +134,7 @@ test("a submitted test path is rejected before Worker creation", async () => {
   }
 });
 
-test("nested config globs select files and return ordered v3 tests", async () => {
+test("nested config globs select files and return ordered v2 tests", async () => {
   const page = await openTestPage();
   try {
     const result = await page.evaluate(() =>
@@ -151,7 +151,7 @@ test("nested config globs select files and return ordered v3 tests", async () =>
         },
       }),
     );
-    assert.equal(result.result.version, 3);
+    assert.equal(result.result.version, 2);
     assert.equal(result.result.status, "pass");
     assert.deepEqual(result.result.tests.map(({ name, status }) => ({ name, status })), [
       { name: "api:works", status: "pass" },
@@ -173,7 +173,7 @@ test("abort terminates the Worker and a following run is clean", { timeout: 6000
       const next = await window.runFixture(passing);
       return { aborted, next, workers: window.workerCounts() };
     }, { nonTerminating: fixtureInput(lifecycleFixture), passing: fixtureInput(triangle) });
-    assert.equal(result.aborted.result.version, 1);
+    assert.equal(result.aborted.result.version, 2);
     assert.equal(result.aborted.result.message, "Run cancelled");
     assert.equal(result.next.result.status, "pass");
     assert.deepEqual(result.workers, { started: 2, terminated: 2 });

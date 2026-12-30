@@ -1,8 +1,8 @@
 {
   "result": {
-    "version": 3,
-    "status": "fail",
-    "message": "",
+    "version": 2,
+    "status": "error",
+    "message": "All executed PlUnit tests errored.",
     "tests": [
       {
         "name": "syntax_error:answer_is_loaded",

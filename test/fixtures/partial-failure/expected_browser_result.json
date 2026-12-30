@@ -1,13 +1,13 @@
 {
   "result": {
-    "version": 3,
+    "version": 2,
     "status": "fail",
-    "message": "",
+    "message": null,
     "tests": [
       {
         "name": "feedback:correct_answer",
         "status": "pass",
-        "message": "",
+        "message": null,
         "output": null,
         "test_code": "answer(42)"
       },
