@@ -57,7 +57,7 @@ JavaScript-specific `transpile` hooks are not needed for Prolog. Keep any generi
 
 The code is split into two workspace packages: `packages/prolog-test-runner` owns the `@exercism/prolog-test-runner` API, config/file selection, SWI-Prolog Worker, and result conversion; `apps/playground` owns the Vite/React dogfood UI and consumes the runner through its workspace export. The runner uses `swipl-wasm` `8.3.1`, requires caller-supplied files, and does not fetch or bundle the full Prolog track. Both the app and browser integration tests use Exercism-shaped fixtures under `test/fixtures`.
 
-The workspace package currently exports its TypeScript source for Vite/workspace consumers and is marked private; a standalone published JS/types/Worker artifact is not part of this split. It selects solution/test/support files from `.meta/config.json`, runs PlUnit with pending tests enabled, and returns v3 per-test results (including source-derived `test_code` and capped output) or a v1 runner error. Each call uses a dedicated Worker with a 30-second timeout and abort termination.
+The runner package now builds ESM JavaScript, TypeScript declarations, and its self-contained Worker bundle into `packages/prolog-test-runner/dist`; package exports point to those build artifacts and `prepack` builds them automatically. `npm pack --dry-run` confirmed the tarball contents, and a temporary clean npm consumer installed the tarball and imported `runTests`. The Playwright suite also executes the built package through Vite. No package was published. The repository has no license file, so a license decision remains before public release.
 
 ## Automated browser test structure
 
@@ -90,7 +90,7 @@ Do not port JS-only cases for Jest mocks, JavaScript transpilation, browser cons
 ### Remaining
 
 1. Compare the fixture results with the Prolog Docker runner's golden outcomes; add representative corpus/pack cases and address compatibility gaps found there, especially `date_time` support.
-2. Add a distributable JS/types/Worker build only when an external consumer needs to install the package outside this workspace. The current source export is intentionally workspace-focused.
+2. Resolve the project's license and add the corresponding license file/metadata before public release. The packed package import was smoke-tested; a separate external-bundler Worker-asset test is optional beyond the current Vite workspace integration.
 3. Keep the fixture harness small and file-map based. Do not fetch or bundle the full Prolog track as part of this test infrastructure.
 
 ## Acceptance criteria

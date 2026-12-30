@@ -1,22 +1,27 @@
 {
   "name": "@exercism/prolog-test-runner",
-  "private": true,
   "version": "0.1.0",
+  "description": "Client-side Exercism Prolog test runner using SWI-Prolog WebAssembly in a Worker.",
+  "keywords": ["exercism", "prolog", "swi-prolog", "webassembly", "test-runner"],
   "type": "module",
-  "types": "./src/index.ts",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "import": "./src/index.ts"
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
     }
   },
+  "files": ["dist", "README.md"],
   "scripts": {
+    "prepack": "pnpm build",
+    "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "dependencies": {
-    "swipl-wasm": "^8.3.1"
-  },
   "devDependencies": {
-    "typescript": "5.8.2"
+    "swipl-wasm": "^8.3.1",
+    "typescript": "5.8.2",
+    "vite": "^6.2.0"
   }
 }

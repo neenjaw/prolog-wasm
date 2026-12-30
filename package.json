@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @exercism/prolog-playground dev",
-    "build": "pnpm --filter @exercism/prolog-test-runner typecheck && pnpm --filter @exercism/prolog-playground build",
+    "build": "pnpm --filter @exercism/prolog-test-runner build && pnpm --filter @exercism/prolog-playground build",
     "preview": "pnpm --filter @exercism/prolog-playground preview",
     "lint": "eslint .",
-    "test:build": "pnpm --filter @exercism/prolog-playground exec vite build --config vite.test.config.ts",
+    "test:build": "pnpm --filter @exercism/prolog-test-runner build && pnpm --filter @exercism/prolog-playground exec vite build --config vite.test.config.ts",
     "test": "pnpm test:build && node --test test/fixtures.test.mjs",
     "test:update": "pnpm test:build && node test/fixtures.test.mjs --update"
   },

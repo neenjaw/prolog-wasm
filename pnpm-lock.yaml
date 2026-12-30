@@ -71,14 +71,16 @@ importers:
         version: 6.2.3(@types/node@22.13.14)(jiti@2.4.2)(lightningcss@1.29.2)
 
   packages/prolog-test-runner:
-    dependencies:
+    devDependencies:
       swipl-wasm:
         specifier: ^8.3.1
         version: 8.3.1
-    devDependencies:
       typescript:
         specifier: 5.8.2
         version: 5.8.2
+      vite:
+        specifier: ^6.2.0
+        version: 6.2.3(@types/node@22.13.14)(jiti@2.4.2)(lightningcss@1.29.2)
 
 packages:
 
