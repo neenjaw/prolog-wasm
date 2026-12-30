@@ -1,38 +1,26 @@
 {
-  "name": "prolog-wasm",
+  "name": "prolog-wasm-workspace",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "pnpm --filter @exercism/prolog-playground dev",
+    "build": "pnpm --filter @exercism/prolog-test-runner typecheck && pnpm --filter @exercism/prolog-playground build",
+    "preview": "pnpm --filter @exercism/prolog-playground preview",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "test:build": "vite build --config vite.test.config.ts",
+    "test:build": "pnpm --filter @exercism/prolog-playground exec vite build --config vite.test.config.ts",
     "test": "pnpm test:build && node --test test/fixtures.test.mjs",
     "test:update": "pnpm test:build && node test/fixtures.test.mjs --update"
   },
-  "dependencies": {
-    "@uiw/react-codemirror": "^4.23.10",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "swipl-wasm": "^8.3.1"
-  },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
-    "@types/node": "^22.13.14",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
-    "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^9.21.0",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^15.15.0",
     "playwright": "^1.66.1",
-    "prettier": "3.5.3",
     "typescript": "5.8.2",
-    "typescript-eslint": "^8.28.0",
-    "vite": "^6.2.0"
+    "typescript-eslint": "^8.28.0"
   }
 }

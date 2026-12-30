@@ -237,7 +237,7 @@ test("the Worker client timeout terminates a non-terminating query", { timeout: 
 test("the local playground loads and runs the fixture API", { timeout: 60000 }, async () => {
   const page = await browser.newPage();
   try {
-    await page.goto(`${origin}/`);
+    await page.goto(`${origin}/index.html`);
     await page.getByRole("heading", { name: "Exercism Prolog test runner" }).waitFor();
     await page.getByRole("button", { name: "Run tests" }).click();
     await page.getByText("2 passed, 0 failed, 0 errored", { exact: true }).waitFor();

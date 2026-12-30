@@ -1,7 +1,6 @@
-import { prepareRunInput } from "../../src/runner/input";
-import { runInWorker } from "../../src/runner/client";
-import { runTests } from "../../src/runner";
-import type { OutputInterface } from "../../src/runner/protocol";
+import { runTests, type OutputInterface } from "@exercism/prolog-test-runner";
+import { prepareRunInput } from "../../../../packages/prolog-test-runner/src/input";
+import { runInWorker } from "../../../../packages/prolog-test-runner/src/client";
 
 interface WorkerCounts {
   started: number;

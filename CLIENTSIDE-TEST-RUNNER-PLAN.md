@@ -55,13 +55,13 @@ JavaScript-specific `transpile` hooks are not needed for Prolog. Keep any generi
 
 ## Current implementation state
 
-The current implementation uses `swipl-wasm` `8.3.1` in a dedicated Worker and exports `runTests(slug, files, userPaths, signal?)`. It selects configured solution/test/support files from `.meta/config.json`, runs PlUnit with pending tests enabled, and returns an Exercism-shaped version-3 per-test result or version-1 runner error. Per-test output is capped at 500 characters; test code is derived from PlUnit's loaded test body. The playground fixtures now model file maps and submitted paths, including triangle, partial failure, syntax error, user output, and non-termination. The Worker timeout is 30 seconds; cancellation terminates the Worker.
+The code is split into two workspace packages: `packages/prolog-test-runner` owns the `@exercism/prolog-test-runner` API, config/file selection, SWI-Prolog Worker, and result conversion; `apps/playground` owns the Vite/React dogfood UI and consumes the runner through its workspace export. The runner uses `swipl-wasm` `8.3.1`, requires caller-supplied files, and does not fetch or bundle the full Prolog track. Both the app and browser integration tests use Exercism-shaped fixtures under `test/fixtures`.
 
-The package accepts files from the caller; it does not fetch or bundle the full Prolog track. The remaining major gaps are automated Playwright coverage and validation against the full track corpus/packs. Existing Vite/React/fixture implementation remains open to redesign.
+The workspace package currently exports its TypeScript source for Vite/workspace consumers and is marked private; a standalone published JS/types/Worker artifact is not part of this split. It selects solution/test/support files from `.meta/config.json`, runs PlUnit with pending tests enabled, and returns v3 per-test results (including source-derived `test_code` and capped output) or a v1 runner error. Each call uses a dedicated Worker with a 30-second timeout and abort termination.
 
 ## Automated browser test structure
 
-Recreate the portable parts of `exercism/js-test-runner-clientside`'s Playwright harness, with Prolog-specific expectations:
+The workspace now implements the portable parts of `exercism/js-test-runner-clientside`'s Playwright harness, with Prolog-specific expectations:
 
 - Use Node's `node:test` and Playwright headless Chromium. Add a `pnpm test` command that builds the browser package/app, serves the built Worker and WASM assets over HTTP, then runs the browser tests. Test the built artifacts so Worker URL resolution and WASM loading are exercised.
 - Store small Exercism-shaped fixtures under `test/fixtures/<case>/`: `.meta/config.json`, solution/test files, and an expected v3 `OutputInterface` snapshot. Each fixture invocation calls the public `runTests(slug, files, userPaths, signal)` API from the page; use a fresh page per run to prevent global leakage. Keep one short UI smoke test for the local playground; test most behavior through the runner API.
@@ -89,8 +89,8 @@ Do not port JS-only cases for Jest mocks, JavaScript transpilation, browser cons
 
 ### Remaining
 
-1. Add the Playwright/`node:test` browser integration suite described above. Test the built Worker/WASM artifacts and assert Worker start/termination rather than adding a main-thread mode.
-2. Compare the fixture results with the Prolog Docker runner's golden outcomes; add representative corpus/pack cases and address compatibility gaps found there.
+1. Compare the fixture results with the Prolog Docker runner's golden outcomes; add representative corpus/pack cases and address compatibility gaps found there, especially `date_time` support.
+2. Add a distributable JS/types/Worker build only when an external consumer needs to install the package outside this workspace. The current source export is intentionally workspace-focused.
 3. Keep the fixture harness small and file-map based. Do not fetch or bundle the full Prolog track as part of this test infrastructure.
 
 ## Acceptance criteria

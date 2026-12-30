@@ -3,8 +3,7 @@ import CodeMirror from "@uiw/react-codemirror";
 import "./App.css";
 import { fixtures } from "./fixtures";
 import type { Fixture } from "./fixtures";
-import { runTests } from "./runner";
-import type { OutputInterface, TestStatus } from "./runner/protocol";
+import { runTests, type OutputInterface, type TestStatus } from "@exercism/prolog-test-runner";
 
 const initialFixture = fixtures[0]!;
 

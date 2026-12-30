@@ -14,15 +14,15 @@ export interface Fixture {
 type FixtureManifest = Omit<Fixture, "files">;
 
 const manifestModules = import.meta.glob<string>(
-  "../test/fixtures/*/fixture.json",
+  "../../../test/fixtures/*/fixture.json",
   { eager: true, query: "?raw", import: "default" },
 );
 const configModules = import.meta.glob<string>(
-  "../test/fixtures/*/.meta/config.json",
+  "../../../test/fixtures/*/.meta/config.json",
   { eager: true, query: "?raw", import: "default" },
 );
 const sourceModules = import.meta.glob<string>(
-  "../test/fixtures/*/*.{pl,plt}",
+  "../../../test/fixtures/*/*.{pl,plt}",
   { eager: true, query: "?raw", import: "default" },
 );
 
@@ -39,7 +39,7 @@ const fixtureOrder = [
 export const fixtures: Fixture[] = Object.values(manifestModules)
   .map((contents) => {
     const manifest = JSON.parse(contents) as FixtureManifest;
-    const fixtureRoot = `../test/fixtures/${manifest.id}/`;
+    const fixtureRoot = `../../../test/fixtures/${manifest.id}/`;
     const files: Record<string, string> = {
       ".meta/config.json": configModules[`${fixtureRoot}.meta/config.json`]!,
     };
