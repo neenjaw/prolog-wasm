@@ -3,44 +3,43 @@ import CodeMirror from "@uiw/react-codemirror";
 import "./App.css";
 import { fixtures } from "./fixtures";
 import type { Fixture } from "./fixtures";
-import { runInWorker } from "./runner/client";
-import type { RunResult, TestStatus } from "./runner/protocol";
+import { runTests } from "./runner";
+import type { OutputInterface, TestStatus } from "./runner/protocol";
 
-const RUN_TIMEOUT_MS = 15000;
-const OUTPUT_LIMIT = 12000;
 const initialFixture = fixtures[0]!;
 
 function App() {
   const [fixtureId, setFixtureId] = useState(initialFixture.id);
-  const [solution, setSolution] = useState(initialFixture.solution);
-  const [tests, setTests] = useState(initialFixture.tests);
-  const [result, setResult] = useState<RunResult | null>(null);
-  const [output, setOutput] = useState("");
+  const [files, setFiles] = useState(initialFixture.files);
+  const [result, setResult] = useState<OutputInterface | null>(null);
   const [runError, setRunError] = useState("");
   const [running, setRunning] = useState(false);
   const [runLabel, setRunLabel] = useState("");
   const controllerRef = useRef<AbortController | null>(null);
 
   const fixture = fixtures.find((item) => item.id === fixtureId) ?? initialFixture;
+  const solution = files[fixture.solutionPath] ?? "";
+  const tests = files[fixture.testsPath] ?? "";
 
   const selectFixture = (next: Fixture) => {
     setFixtureId(next.id);
-    setSolution(next.solution);
-    setTests(next.tests);
+    setFiles(next.files);
     clearRun();
   };
 
   const clearRun = () => {
     setResult(null);
-    setOutput("");
     setRunError("");
     setRunLabel("");
   };
 
   const resetFixture = () => {
-    setSolution(fixture.solution);
-    setTests(fixture.tests);
+    setFiles(fixture.files);
     clearRun();
+  };
+
+  const updateFile = (path: string, value: string) => {
+    setFiles((current) => ({ ...current, [path]: value }));
   };
 
   const startRun = async () => {
@@ -50,37 +49,21 @@ function App() {
     controllerRef.current = controller;
     setRunning(true);
     setResult(null);
-    setOutput("");
     setRunError("");
     setRunLabel("Starting SWI-Prolog in a dedicated Worker…");
 
     try {
-      const runResult = await runInWorker(
-        { solution, tests },
-        {
-          signal: controller.signal,
-          timeoutMs: RUN_TIMEOUT_MS,
-          onOutput: (text) => {
-            setOutput((current) => {
-              const remaining = OUTPUT_LIMIT - current.length;
-              if (remaining <= 0) return current;
-              return current + text.slice(0, remaining);
-            });
-          },
-        },
+      const output = await runTests(
+        fixture.slug,
+        files,
+        fixture.userPaths,
+        controller.signal,
       );
-      setResult(runResult);
-      setOutput(runResult.output.slice(0, OUTPUT_LIMIT));
-      setRunLabel(`Finished in ${runResult.durationMs} ms`);
+      setResult(output);
+      setRunLabel(controller.signal.aborted ? "Cancelled" : "Finished");
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (error instanceof DOMException && error.name === "AbortError") {
-        setRunError("Run cancelled. The Worker was terminated.");
-        setRunLabel("Cancelled");
-      } else {
-        setRunError(message);
-        setRunLabel("Run stopped");
-      }
+      setRunError(error instanceof Error ? error.message : String(error));
+      setRunLabel("Run stopped");
     } finally {
       controllerRef.current = null;
       setRunning(false);
@@ -96,8 +79,8 @@ function App() {
           <p className="eyebrow">Local dogfood playground</p>
           <h1>Exercism Prolog test runner</h1>
           <p className="subtitle">
-            Edit a fixture, run its PlUnit tests in SWI-Prolog WebAssembly, and
-            inspect the result messages.
+            Edit a config-backed exercise fixture, run its PlUnit tests in
+            SWI-Prolog WebAssembly, and inspect the compatible result object.
           </p>
         </div>
         <span className="runtime-badge">WASM · Worker thread</span>
@@ -142,16 +125,16 @@ function App() {
       <section className="editors" aria-label="Fixture source">
         <EditorPanel
           title="Solution"
-          fileName={`${fixture.id.replaceAll("-", "_")}.pl`}
+          fileName={fixture.solutionPath}
           value={solution}
-          onChange={setSolution}
+          onChange={(value) => updateFile(fixture.solutionPath, value)}
           disabled={running}
         />
         <EditorPanel
           title="PlUnit tests"
-          fileName={`${fixture.id.replaceAll("-", "_")}_tests.plt`}
+          fileName={fixture.testsPath}
           value={tests}
-          onChange={setTests}
+          onChange={(value) => updateFile(fixture.testsPath, value)}
           disabled={running}
         />
       </section>
@@ -165,18 +148,11 @@ function App() {
         {running && <p className="status-message">{runLabel}</p>}
         {runError && <ResultBanner status="error" message={runError} />}
         {result && <RunSummary result={result} />}
-
-        {output && (
-          <details className="output-details">
-            <summary>SWI-Prolog output ({output.length.toLocaleString()} chars)</summary>
-            <pre>{output}</pre>
-          </details>
-        )}
       </section>
 
       <footer className="page-footer">
-        Each run starts a new Worker. The main thread owns this UI; Prolog
-        execution never falls back to the page thread.
+        The playground calls <code>runTests(slug, files, userPaths, signal)</code>.
+        Every run gets a fresh Worker; Prolog never runs on the page thread.
       </footer>
     </main>
   );
@@ -209,18 +185,18 @@ function EditorPanel({ title, fileName, value, onChange, disabled }: EditorPanel
   );
 }
 
-function RunSummary({ result }: { result: RunResult }) {
+function RunSummary({ result }: { result: OutputInterface }) {
   const counts = result.tests.reduce(
     (total, test) => ({ ...total, [test.status]: total[test.status] + 1 }),
     { pass: 0, fail: 0, error: 0 } satisfies Record<TestStatus, number>,
   );
+  const summaryMessage =
+    result.message ||
+    `${counts.pass} passed, ${counts.fail} failed, ${counts.error} errored`;
 
   return (
     <>
-      <ResultBanner
-        status={result.status}
-        message={result.message || `${counts.pass} test${counts.pass === 1 ? "" : "s"} passed`}
-      />
+      <ResultBanner status={result.status} message={summaryMessage} />
       {result.tests.length > 0 && (
         <ul className="test-results">
           {result.tests.map((test, index) => (
@@ -232,6 +208,13 @@ function RunSummary({ result }: { result: RunResult }) {
                 <code>{test.name}</code>
               </div>
               {test.message && <pre className="test-message">{test.message}</pre>}
+              {(test.test_code || test.output) && (
+                <details className="test-details">
+                  <summary>Test code{test.output ? " and output" : ""}</summary>
+                  {test.test_code && <pre>{test.test_code}</pre>}
+                  {test.output && <pre>{test.output}</pre>}
+                </details>
+              )}
             </li>
           ))}
         </ul>

@@ -1,6 +1,6 @@
 import type { RunInput, RunRequest, RunResponse, RunResult } from "./protocol";
 
-export interface RunOptions {
+interface RunOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
   onOutput?: (text: string, stream: "stdout" | "stderr") => void;
@@ -48,11 +48,11 @@ export function runInWorker(
     finish(() =>
       reject(
         new Error(
-          `Prolog run exceeded the ${options.timeoutMs ?? 15000} ms time limit`,
+          `Prolog run exceeded the ${options.timeoutMs ?? 30000} ms time limit`,
         ),
       ),
     );
-  }, options.timeoutMs ?? 15000);
+  }, options.timeoutMs ?? 30000);
 
   worker.addEventListener("message", (event: MessageEvent<RunResponse>) => {
     const message = event.data;

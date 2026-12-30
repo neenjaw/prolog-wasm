@@ -1,6 +1,6 @@
 # Exercism Prolog browser test runner
 
-A local playground for running Prolog exercise tests with SWI-Prolog compiled to WebAssembly. SWI-Prolog and PlUnit execute only in a dedicated browser Worker; the main thread sends the source and displays results/output.
+A local dogfood playground for a client-side Exercism Prolog runner. SWI-Prolog/WASM and PlUnit execute only in a dedicated browser Worker; the main thread sends the exercise inputs and displays the structured result.
 
 ## Run locally
 
@@ -9,10 +9,14 @@ pnpm install
 pnpm dev
 ```
 
-Open the Vite URL and choose a fixture. The editors start with its solution and PlUnit tests; edit either source, then select **Run tests**. **Reset fixture** restores the selected preset. The fixture list includes an all-tests triangle example, mixed pass/fail cases, a syntax error, and a non-terminating test for cancel/timeout behavior.
+Open the Vite URL, select a fixture, edit its solution or `.plt` tests, and choose **Run tests**. Each fixture supplies an Exercism-style `.meta/config.json`, a file-content map, and learner `userPaths`. **Reset fixture** restores the selected inputs. Fixtures cover pending triangle tests, mixed pass/fail, a solution syntax error, and cancellation/timeout.
 
-Each run gets a fresh Worker. The main-thread timeout terminates the Worker, and Prolog does not fall back to running on the UI thread.
+## Runner API
 
-## Current scope
+`src/runner` exports:
 
-This playground is the first dogfood surface for the runner module. It runs the provided source strings with pending PlUnit tests enabled and captures PlUnit progress messages into ordered per-test results. It does not yet load the full Exercism track repository or resolve `.meta/config.json` inputs.
+```ts
+runTests(slug, files, userPaths, signal?)
+```
+
+The caller provides the exercise file map; the runner uses `.meta/config.json` to select learner solutions, trusted tests, and configured support files. It returns an Exercism-compatible version-3 result for executed tests or a version-1 error result when a run cannot start/produce tests. The playground does not download or bundle the full Prolog track.
