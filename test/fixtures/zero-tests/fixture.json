@@ -1,0 +1,9 @@
+{
+  "id": "zero-tests",
+  "title": "No tests found",
+  "description": "A loaded but empty test suite returns a runner error.",
+  "slug": "zero-tests",
+  "solutionPath": "zero_tests.pl",
+  "testsPath": "zero_tests_tests.plt",
+  "userPaths": ["zero_tests.pl"]
+}

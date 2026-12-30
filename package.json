@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:build": "vite build --config vite.test.config.ts",
+    "test": "pnpm test:build && node --test test/fixtures.test.mjs",
+    "test:update": "pnpm test:build && node test/fixtures.test.mjs --update"
   },
   "dependencies": {
     "@uiw/react-codemirror": "^4.23.10",
@@ -26,6 +29,7 @@
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^15.15.0",
+    "playwright": "^1.66.1",
     "prettier": "3.5.3",
     "typescript": "5.8.2",
     "typescript-eslint": "^8.28.0",

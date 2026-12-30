@@ -1,0 +1,27 @@
+{
+  "result": {
+    "version": 3,
+    "status": "pass",
+    "message": "",
+    "tests": [
+      {
+        "name": "triangle:first_test",
+        "status": "pass",
+        "message": "",
+        "output": null,
+        "test_code": "triangle(equilateral)"
+      },
+      {
+        "name": "triangle:pending_test",
+        "status": "pass",
+        "message": "",
+        "output": null,
+        "test_code": "triangle(equilateral)"
+      }
+    ]
+  },
+  "workers": {
+    "started": 1,
+    "terminated": 1
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "partial-failure",
+  "title": "Mixed pass and fail",
+  "description": "One passing test and one ordinary failed assertion.",
+  "slug": "partial-failure",
+  "solutionPath": "partial_failure.pl",
+  "testsPath": "partial_failure_tests.plt",
+  "userPaths": ["partial_failure.pl"],
+  "serverStatus": "fail"
+}

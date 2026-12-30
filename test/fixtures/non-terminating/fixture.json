@@ -1,0 +1,10 @@
+{
+  "id": "non-terminating",
+  "title": "Non-terminating test",
+  "description": "Used to verify abort and timeout termination.",
+  "slug": "non-terminating",
+  "solutionPath": "non_terminating.pl",
+  "testsPath": "non_terminating_tests.plt",
+  "userPaths": ["non_terminating.pl"],
+  "runMode": "lifecycle"
+}

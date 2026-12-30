@@ -1,0 +1,10 @@
+{
+  "id": "syntax-error",
+  "title": "Solution syntax error",
+  "description": "A malformed solution should surface a per-test error.",
+  "slug": "syntax-error",
+  "solutionPath": "syntax_error.pl",
+  "testsPath": "syntax_error_tests.plt",
+  "userPaths": ["syntax_error.pl"],
+  "serverStatus": "fail"
+}

@@ -1,0 +1,20 @@
+{
+  "result": {
+    "version": 3,
+    "status": "pass",
+    "message": "",
+    "tests": [
+      {
+        "name": "user_output:answer",
+        "status": "pass",
+        "message": "",
+        "output": "solution says hello",
+        "test_code": "answer(42)"
+      }
+    ]
+  },
+  "workers": {
+    "started": 1,
+    "terminated": 1
+  }
+}

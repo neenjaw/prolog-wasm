@@ -1,0 +1,27 @@
+{
+  "result": {
+    "version": 3,
+    "status": "fail",
+    "message": "",
+    "tests": [
+      {
+        "name": "feedback:correct_answer",
+        "status": "pass",
+        "message": "",
+        "output": null,
+        "test_code": "answer(42)"
+      },
+      {
+        "name": "feedback:wrong_answer",
+        "status": "fail",
+        "message": "partial_failure_tests.plt:4:\n    test feedback:wrong_answer: failed",
+        "output": null,
+        "test_code": "answer(41)"
+      }
+    ]
+  },
+  "workers": {
+    "started": 1,
+    "terminated": 1
+  }
+}

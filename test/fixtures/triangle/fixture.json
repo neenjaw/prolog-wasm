@@ -1,0 +1,10 @@
+{
+  "id": "triangle",
+  "title": "Triangle — pending tests",
+  "description": "A small Exercism-style fixture with a pending PlUnit test.",
+  "slug": "triangle",
+  "solutionPath": "triangle.pl",
+  "testsPath": "triangle_tests.plt",
+  "userPaths": ["triangle.pl"],
+  "serverStatus": "pass"
+}

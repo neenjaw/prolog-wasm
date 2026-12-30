@@ -1,0 +1,10 @@
+{
+  "id": "long-output",
+  "title": "Long per-test output",
+  "description": "Output is capped to 500 characters in the result.",
+  "slug": "long-output",
+  "solutionPath": "long_output.pl",
+  "testsPath": "long_output_tests.plt",
+  "userPaths": ["long_output.pl"],
+  "serverStatus": "pass"
+}

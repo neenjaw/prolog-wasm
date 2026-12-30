@@ -1,0 +1,12 @@
+{
+  "result": {
+    "version": 1,
+    "status": "error",
+    "message": "No PlUnit tests were discovered or executed.",
+    "tests": []
+  },
+  "workers": {
+    "started": 1,
+    "terminated": 1
+  }
+}

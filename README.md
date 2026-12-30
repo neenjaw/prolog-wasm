@@ -20,3 +20,14 @@ runTests(slug, files, userPaths, signal?)
 ```
 
 The caller provides the exercise file map; the runner uses `.meta/config.json` to select learner solutions, trusted tests, and configured support files. It returns an Exercism-compatible version-3 result for executed tests or a version-1 error result when a run cannot start/produce tests. The playground does not download or bundle the full Prolog track.
+
+## Browser integration tests
+
+Install Playwright's Chromium once, then run the test suite:
+
+```sh
+pnpm exec playwright install chromium
+pnpm test
+```
+
+The suite builds the test page and the app, serves the built Worker/WASM assets over HTTP, and runs fixture snapshots in headless Chromium. `pnpm test:update` rewrites the browser result snapshots after an intentional output change. The tests exercise only the dedicated Worker path; Prolog never runs on the page thread.

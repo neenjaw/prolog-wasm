@@ -1,0 +1,10 @@
+{
+  "id": "user-output",
+  "title": "Per-test user output",
+  "description": "Output from a passing solution belongs to its test.",
+  "slug": "user-output",
+  "solutionPath": "user_output.pl",
+  "testsPath": "user_output_tests.plt",
+  "userPaths": ["user_output.pl"],
+  "serverStatus": "pass"
+}

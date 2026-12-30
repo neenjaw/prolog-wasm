@@ -1,0 +1,20 @@
+{
+  "result": {
+    "version": 3,
+    "status": "fail",
+    "message": "",
+    "tests": [
+      {
+        "name": "syntax_error:answer_is_loaded",
+        "status": "error",
+        "message": "syntax_error_tests.plt:3:\n    test syntax_error:answer_is_loaded: received error: call_cleanup/2: Unknown procedure: plunit_syntax_error:answer/1",
+        "output": null,
+        "test_code": "answer(42)"
+      }
+    ]
+  },
+  "workers": {
+    "started": 1,
+    "terminated": 1
+  }
+}
