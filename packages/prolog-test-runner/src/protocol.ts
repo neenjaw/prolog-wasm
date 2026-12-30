@@ -31,16 +31,15 @@ export interface RunInput {
 export interface OutputTestInterface {
   name: string;
   status: TestStatus;
-  message: string;
+  message: string | null;
   output: string | null;
   test_code: string | null;
-  task_id?: number;
 }
 
 export interface OutputInterface {
-  version: 1 | 3;
+  version: 2;
   status: TestStatus;
-  message: string;
+  message: string | null;
   tests: OutputTestInterface[];
 }
 

@@ -8,7 +8,7 @@ export interface Fixture {
   userPaths: string[];
   files: Record<string, string>;
   runMode?: "lifecycle";
-  serverStatus?: "pass" | "fail";
+  serverStatus?: "pass" | "fail" | "error";
 }
 
 type FixtureManifest = Omit<Fixture, "files">;

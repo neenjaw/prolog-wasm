@@ -310,6 +310,9 @@ workerScope.onmessage = async (event) => {
     if (tests.length === 0) {
       status = "error";
       message = runMessage || outputText.trim() || "No PlUnit tests were discovered or executed.";
+    } else if (tests.every((test) => test.status === "error")) {
+      status = "error";
+      message = "All executed PlUnit tests errored.";
     } else {
       status = tests.some((test) => test.status !== "pass") ? "fail" : "pass";
       message = status === "pass" ? "" : runMessage || "Some tests did not pass.";

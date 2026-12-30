@@ -1,20 +1,20 @@
 {
   "result": {
-    "version": 3,
+    "version": 2,
     "status": "pass",
-    "message": "",
+    "message": null,
     "tests": [
       {
         "name": "triangle:first_test",
         "status": "pass",
-        "message": "",
+        "message": null,
         "output": null,
         "test_code": "triangle(equilateral)"
       },
       {
         "name": "triangle:pending_test",
         "status": "pass",
-        "message": "",
+        "message": null,
         "output": null,
         "test_code": "triangle(equilateral)"
       }

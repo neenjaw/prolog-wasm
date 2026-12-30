@@ -6,5 +6,5 @@
   "solutionPath": "syntax_error.pl",
   "testsPath": "syntax_error_tests.plt",
   "userPaths": ["syntax_error.pl"],
-  "serverStatus": "fail"
+  "serverStatus": "error"
 }

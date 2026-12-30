@@ -1,13 +1,13 @@
 {
   "result": {
-    "version": 3,
+    "version": 2,
     "status": "pass",
-    "message": "",
+    "message": null,
     "tests": [
       {
         "name": "user_output:answer",
         "status": "pass",
-        "message": "",
+        "message": null,
         "output": "solution says hello",
         "test_code": "answer(42)"
       }
