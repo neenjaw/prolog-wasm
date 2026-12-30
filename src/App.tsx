@@ -1,113 +1,251 @@
-import { useEffect, useRef, useState } from "react";
-import reactLogo from "./assets/react.svg";
-import viteLogo from "/vite.svg";
-import Worker from "./worker?worker";
+import { useRef, useState } from "react";
+import CodeMirror from "@uiw/react-codemirror";
 import "./App.css";
-import { Button } from "@/components/ui/button";
+import { fixtures } from "./fixtures";
+import type { Fixture } from "./fixtures";
+import { runInWorker } from "./runner/client";
+import type { RunResult, TestStatus } from "./runner/protocol";
+
+const RUN_TIMEOUT_MS = 15000;
+const OUTPUT_LIMIT = 12000;
+const initialFixture = fixtures[0]!;
 
 function App() {
-  const [count, setCount] = useState(0);
-  const swiplWorkerRef = useRef<Worker | null>(null);
+  const [fixtureId, setFixtureId] = useState(initialFixture.id);
+  const [solution, setSolution] = useState(initialFixture.solution);
+  const [tests, setTests] = useState(initialFixture.tests);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [output, setOutput] = useState("");
+  const [runError, setRunError] = useState("");
+  const [running, setRunning] = useState(false);
+  const [runLabel, setRunLabel] = useState("");
+  const controllerRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    swiplWorkerRef.current = new Worker();
+  const fixture = fixtures.find((item) => item.id === fixtureId) ?? initialFixture;
 
-    swiplWorkerRef.current.onmessage = (event) => {
-      const { data } = event;
-      if (data.type === "heartbeat") {
-        console.log("Worker heartbeat:", data.message);
-      } else if (data.type === "prolog") {
-        if (data.success) {
-          console.log("Prolog result:", data.payload.result);
-        } else {
-          console.error("Prolog error:", data.payload.error);
-        }
-      } else {
-        console.error("Unhandled message type:", data.type);
-      }
-    };
-
-    swiplWorkerRef.current.onerror = (error) => {
-      console.error("Main thread: Worker error:", error);
-    };
-
-    return () => {
-      if (swiplWorkerRef.current) {
-        swiplWorkerRef.current.terminate();
-        swiplWorkerRef.current = null;
-      }
-    };
-  }, []);
-
-  const callForProofOfLife = () => {
-    if (swiplWorkerRef.current) {
-      swiplWorkerRef.current.postMessage({
-        type: "heartbeat",
-      });
-    } else {
-      console.error("Worker is not initialized");
-    }
+  const selectFixture = (next: Fixture) => {
+    setFixtureId(next.id);
+    setSolution(next.solution);
+    setTests(next.tests);
+    clearRun();
   };
 
-  const callProlog = () => {
-    if (swiplWorkerRef.current) {
-      swiplWorkerRef.current.postMessage({
-        type: "prolog",
-        payload: {
-          solution: `
-          % Facts: Defining parent relationships
-parent(john, mary).   % John is a parent of Mary.
-parent(john, bob).    % John is a parent of Bob.
-parent(anne, mary).   % Anne is a parent of Mary.
-parent(anne, bob).    % Anne is a parent of Bob.
-parent(mary, lisa).   % Mary is a parent of Lisa.
-parent(bob, tom).    % Bob is a parent of Tom.
+  const clearRun = () => {
+    setResult(null);
+    setOutput("");
+    setRunError("");
+    setRunLabel("");
+  };
 
-% Rule: Defining grandparent relationship
-grandparent(GP, GC) :-  % GP is a grandparent of GC if:
-parent(GP, P),     % GP is a parent of someone (let's call them P), AND
-parent(P, GC).     % that someone (P) is a parent of GC.`,
-          test: `
-:- use_module(library(plunit)).
-:- begin_tests(lists).
+  const resetFixture = () => {
+    setSolution(fixture.solution);
+    setTests(fixture.tests);
+    clearRun();
+  };
 
-test(parent) :-
-        parent(john, mary).
+  const startRun = async () => {
+    if (running) return;
 
-:- end_tests(lists).
-        `,
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setRunning(true);
+    setResult(null);
+    setOutput("");
+    setRunError("");
+    setRunLabel("Starting SWI-Prolog in a dedicated Worker…");
+
+    try {
+      const runResult = await runInWorker(
+        { solution, tests },
+        {
+          signal: controller.signal,
+          timeoutMs: RUN_TIMEOUT_MS,
+          onOutput: (text) => {
+            setOutput((current) => {
+              const remaining = OUTPUT_LIMIT - current.length;
+              if (remaining <= 0) return current;
+              return current + text.slice(0, remaining);
+            });
+          },
         },
-      });
-    } else {
-      console.error("Worker is not initialized");
+      );
+      setResult(runResult);
+      setOutput(runResult.output.slice(0, OUTPUT_LIMIT));
+      setRunLabel(`Finished in ${runResult.durationMs} ms`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (error instanceof DOMException && error.name === "AbortError") {
+        setRunError("Run cancelled. The Worker was terminated.");
+        setRunLabel("Cancelled");
+      } else {
+        setRunError(message);
+        setRunLabel("Run stopped");
+      }
+    } finally {
+      controllerRef.current = null;
+      setRunning(false);
     }
   };
+
+  const cancelRun = () => controllerRef.current?.abort();
+
+  return (
+    <main className="app-shell">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">Local dogfood playground</p>
+          <h1>Exercism Prolog test runner</h1>
+          <p className="subtitle">
+            Edit a fixture, run its PlUnit tests in SWI-Prolog WebAssembly, and
+            inspect the result messages.
+          </p>
+        </div>
+        <span className="runtime-badge">WASM · Worker thread</span>
+      </header>
+
+      <section className="fixture-toolbar" aria-label="Fixture controls">
+        <label className="fixture-select-label" htmlFor="fixture-select">
+          Fixture
+        </label>
+        <select
+          id="fixture-select"
+          value={fixtureId}
+          disabled={running}
+          onChange={(event) => {
+            const next = fixtures.find((item) => item.id === event.target.value);
+            if (next) selectFixture(next);
+          }}
+        >
+          {fixtures.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.title}
+            </option>
+          ))}
+        </select>
+        <p className="fixture-description">{fixture.description}</p>
+        <div className="toolbar-actions">
+          <button className="button button-secondary" onClick={resetFixture} disabled={running}>
+            Reset fixture
+          </button>
+          {running ? (
+            <button className="button button-danger" onClick={cancelRun}>
+              Cancel run
+            </button>
+          ) : (
+            <button className="button button-primary" onClick={startRun}>
+              Run tests
+            </button>
+          )}
+        </div>
+      </section>
+
+      <section className="editors" aria-label="Fixture source">
+        <EditorPanel
+          title="Solution"
+          fileName={`${fixture.id.replaceAll("-", "_")}.pl`}
+          value={solution}
+          onChange={setSolution}
+          disabled={running}
+        />
+        <EditorPanel
+          title="PlUnit tests"
+          fileName={`${fixture.id.replaceAll("-", "_")}_tests.plt`}
+          value={tests}
+          onChange={setTests}
+          disabled={running}
+        />
+      </section>
+
+      <section className="results-panel" aria-live="polite">
+        <div className="results-heading">
+          <h2>Run result</h2>
+          <p className="run-label">{runLabel || "No run yet"}</p>
+        </div>
+
+        {running && <p className="status-message">{runLabel}</p>}
+        {runError && <ResultBanner status="error" message={runError} />}
+        {result && <RunSummary result={result} />}
+
+        {output && (
+          <details className="output-details">
+            <summary>SWI-Prolog output ({output.length.toLocaleString()} chars)</summary>
+            <pre>{output}</pre>
+          </details>
+        )}
+      </section>
+
+      <footer className="page-footer">
+        Each run starts a new Worker. The main thread owns this UI; Prolog
+        execution never falls back to the page thread.
+      </footer>
+    </main>
+  );
+}
+
+interface EditorPanelProps {
+  title: string;
+  fileName: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+}
+
+function EditorPanel({ title, fileName, value, onChange, disabled }: EditorPanelProps) {
+  return (
+    <section className="editor-panel">
+      <div className="editor-heading">
+        <h2>{title}</h2>
+        <code>{fileName}</code>
+      </div>
+      <CodeMirror
+        value={value}
+        height="300px"
+        editable={!disabled}
+        basicSetup={{ lineNumbers: true, foldGutter: false }}
+        onChange={onChange}
+        aria-label={title}
+      />
+    </section>
+  );
+}
+
+function RunSummary({ result }: { result: RunResult }) {
+  const counts = result.tests.reduce(
+    (total, test) => ({ ...total, [test.status]: total[test.status] + 1 }),
+    { pass: 0, fail: 0, error: 0 } satisfies Record<TestStatus, number>,
+  );
 
   return (
     <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <Button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </Button>
-        <Button onClick={callForProofOfLife}>Call for proof of life</Button>
-        <Button onClick={callProlog}>Call Prolog</Button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
+      <ResultBanner
+        status={result.status}
+        message={result.message || `${counts.pass} test${counts.pass === 1 ? "" : "s"} passed`}
+      />
+      {result.tests.length > 0 && (
+        <ul className="test-results">
+          {result.tests.map((test, index) => (
+            <li className={`test-result test-result-${test.status}`} key={`${test.name}-${index}`}>
+              <div className="test-result-heading">
+                <span className={`status-chip status-chip-${test.status}`}>
+                  {test.status}
+                </span>
+                <code>{test.name}</code>
+              </div>
+              {test.message && <pre className="test-message">{test.message}</pre>}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
+  );
+}
+
+function ResultBanner({ status, message }: { status: TestStatus; message: string }) {
+  return (
+    <div className={`result-banner result-banner-${status}`}>
+      <strong>{status.toUpperCase()}</strong>
+      <span>{message}</span>
+    </div>
   );
 }
 
